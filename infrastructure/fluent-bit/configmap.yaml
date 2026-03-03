@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush        1
+        Log_Level    info
+
+    [INPUT]
+        Name         prometheus_remote_write
+        Host         0.0.0.0
+        Port         9090
+        Tag          prometheus.metrics
+
+    # Clone to stream A
+    [FILTER]
+        Name         rewrite_tag
+        Match        prometheus.metrics
+        Rule         $__dummy .* prometheus.stream_a false
+
+    # Clone to stream B
+    [FILTER]
+        Name         rewrite_tag
+        Match        prometheus.metrics
+        Rule         $__dummy .* prometheus.stream_b false
+
+    # Add UUID for stream A
+    [FILTER]
+        Name         modify
+        Match        prometheus.stream_a
+        Add          source_uuid abc123-uuid-1
+
+    # Add UUID for stream B
+    [FILTER]
+        Name         modify
+        Match        prometheus.stream_b
+        Add          source_uuid xyz789-uuid-2
+
+    [OUTPUT]
+        Name         prometheus_remote_write
+        Match        prometheus.stream_a
+        Host         remote-prometheus-host-1
+        Port         443
+        URI          /api/v1/write
+        Tls          On
+        Add_label    destination remote-1
+
+    [OUTPUT]
+        Name         prometheus_remote_write
+        Match        prometheus.stream_b
+        Host         remote-prometheus-host-2
+        Port         443
+        URI          /api/v1/write
+        Tls          On
+        Add_label    destination remote-2
