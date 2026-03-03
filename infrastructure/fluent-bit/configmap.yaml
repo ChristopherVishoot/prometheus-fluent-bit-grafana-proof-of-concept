@@ -6,7 +6,7 @@ data:
   fluent-bit.conf: |
     [SERVICE]
         Flush        1
-        Log_Level    info
+        Log_Level    debug
 
     [INPUT]
         Name         prometheus_remote_write
@@ -14,44 +14,24 @@ data:
         Port         9090
         Tag          prometheus.metrics
 
-    # Clone to stream A
-    [FILTER]
-        Name         rewrite_tag
-        Match        prometheus.metrics
-        Rule         $__dummy .* prometheus.stream_a false
-
-    # Clone to stream B
-    [FILTER]
-        Name         rewrite_tag
-        Match        prometheus.metrics
-        Rule         $__dummy .* prometheus.stream_b false
-
-    # Add UUID for stream A
-    [FILTER]
-        Name         modify
-        Match        prometheus.stream_a
-        Add          source_uuid abc123-uuid-1
-
-    # Add UUID for stream B
-    [FILTER]
-        Name         modify
-        Match        prometheus.stream_b
-        Add          source_uuid xyz789-uuid-2
-
     [OUTPUT]
         Name         prometheus_remote_write
-        Match        prometheus.stream_a
+        Match        prometheus.metrics
         Host         remote-prometheus-host-1
         Port         443
         URI          /api/v1/write
-        Tls          On
-        Add_label    destination remote-1
+        Add_label    source_uuid abc123-uuid-1
+        Add_label    owner chris
+        Add_label    team team-a
+        Add_label    env production
 
     [OUTPUT]
         Name         prometheus_remote_write
-        Match        prometheus.stream_b
+        Match        prometheus.metrics
         Host         remote-prometheus-host-2
         Port         443
         URI          /api/v1/write
-        Tls          On
-        Add_label    destination remote-2
+        Add_label    source_uuid xyz789-uuid-2
+        Add_label    owner bob
+        Add_label    team team-b
+        Add_label    env staging
