@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+data:
+  prometheus.yml: |
+    remote_write:
+      - url: "http://fluent-bit-service:9090/api/v1/write"
+    global:
+      scrape_interval: 15s # Set the scrape interval to every 15 seconds. Default is 1 minute.
+    scrape_configs:
+      - job_name: 'prometheus' # The job name is added as a label `job=<job_name>` to any timeseries scraped from this config.
+        static_configs:
+          - targets: ['localhost:9090'] # Scrape Prometheus's own metrics endpoint.
